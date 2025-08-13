@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>Libro Interactivo</title>
+    <style>
+        :root {
+            --bg-main: #7f7587;
+            --card-spine: #f5b823;
+            --card-cover: #f6f2ea;
+            --shadow-deep: rgba(47, 39, 82, 0.45);
+            --soft-shadow: rgba(0,0,0,0.08);
+            --text-primary: #ffffff;
+            --muted-gray: #b5aebf;
+            --action-btn: #ffffff;
+            --action-btn-active: #eeeeee;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background: linear-gradient(180deg, var(--bg-main) 0%, #7a6f84 100%);
+            color: var(--text-primary);
+            touch-action: manipulation;
+            user-select: none;
+            position: fixed;
+        }
+
+        .app-container {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            width: 100%;
+            max-width: 100%;
+            position: relative;
+        }
+
+        .header {
+            padding: 12px 0;
+            text-align: center;
+            flex-shrink: 0;
+            position: relative;
+            z-index: 10;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 1.3rem;
+            font-weight: 600;
+        }
+
+        .header p {
+            margin: 4px 0 0;
+            font-size: 0.85rem;
+            color: var(--muted-gray);
+        }
+
+        .book-wrapper {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 10px;
+            perspective: 1200px;
+            width: 100%;
+        }
+
+        .book {
+            position: relative;
+            width: 92%;
+            height: 70vh;
+            max-width: 320px;
+            transform-style: preserve-3d;
+        }
+
+        .page {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            transform-origin: left;
+            transition: transform 0.45s cubic-bezier(0.42, 0, 0.17, 0.99);
+            border-radius: 6px;
+            overflow: hidden;
+            box-shadow: 
+                5px 8px 0 -2px rgba(70,60,120,0.2),
+                0 3px 10px var(--soft-shadow);
+            backface-visibility: hidden;
+            background: var(--card-cover);
+            will-change: transform;
+        }
+
+        .page img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            pointer-events: none;
+        }
+
+        .cover {
+            background: linear-gradient(90deg, var(--card-spine) 0 18px, var(--card-cover) 18px 100%);
+        }
+
+        /* Orden de páginas */
+        .page:nth-child(1) { z-index: 6; }
+        .page:nth-child(2) { z-index: 5; }
+        .page:nth-child(3) { z-index: 4; }
+        .page:nth-child(4) { z-index: 3; }
+        .page:nth-child(5) { z-index: 2; }
+        .page:nth-child(6) { z-index: 1; }
+
+        .flipped {
+            transform: rotateY(-180deg);
+            z-index: 0 !important;
+        }
+
+        .controls {
+            padding: 15px 10px 20px;
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            flex-shrink: 0;
+        }
+
+        .control-btn {
+            width: 52px;
+            height: 52px;
+            border-radius: 50%;
+            background: var(--action-btn);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 3px 6px rgba(0,0,0,0.1);
+            font-size: 1.2rem;
+            color: #333;
+            border: none;
+            outline: none;
+            cursor: pointer;
+            transition: transform 0.1s, background 0.2s;
+        }
+
+        .control-btn:active {
+            transform: scale(0.95);
+            background: var(--action-btn-active);
+        }
+
+        .music-btn {
+            background: var(--card-spine);
+            color: white;
+        }
+
+        .music-btn:active {
+            background: #e0a920;
+        }
+
+        /* Efecto de feedback táctil */
+        @media (hover: none) {
+            .control-btn {
+                -webkit-tap-highlight-color: transparent;
+            }
+        }
+
+        /* Ajustes para pantallas muy pequeñas */
+        @media (max-height: 600px) {
+            .book {
+                height: 65vh;
+            }
+            .header {
+                padding: 8px 0;
+            }
+            .controls {
+                padding: 10px 10px 15px;
+            }
+        }
+
+        /* Ajustes para pantallas más grandes (tablets) */
+        @media (min-width: 768px) and (min-height: 1024px) {
+            .book {
+                max-width: 400px;
+                height: 75vh;
+            }
+            .control-btn {
+                width: 60px;
+                height: 60px;
+                font-size: 1.4rem;
+            }
+        }
+
+        /* Estado de pantalla completa */
+        :fullscreen .header {
+            padding-top: env(safe-area-inset-top);
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <header class="header">
+            <h1>Libro Interactivo</h1>
+            <p>Página <span id="page-counter">1</span> de 6</p>
+        </header>
+
+        <div class="book-wrapper">
+            <div class="book" id="book">
+                <div class="page cover"><img src="pagina1.jpg" alt="Portada"></div>
+                <div class="page"><img src="pagina2.jpg" alt="Página 2"></div>
+                <div class="page"><img src="pagina3.jpg" alt="Página 3"></div>
+                <div class="page"><img src="pagina4.jpg" alt="Página 4"></div>
+                <div class="page"><img src="pagina5.jpg" alt="Página 5"></div>
+                <div class="page"><img src="pagina6.jpg" alt="Página 6"></div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button class="control-btn" id="prev-page" aria-label="Página anterior">◀</button>
+            <button class="control-btn music-btn" id="music-control" aria-label="Control de música">♫</button>
+            <button class="control-btn" id="next-page" aria-label="Página siguiente">▶</button>
+        </div>
+        
+        <audio id="background-music" loop>
+            <source src="musica.mp3" type="audio/mpeg">
+            Tu navegador no soporta audio HTML5.
+        </audio>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const pages = document.querySelectorAll('.page');
+            const pageCounter = document.getElementById('page-counter');
+            const music = document.getElementById('background-music');
+            const musicControl = document.getElementById('music-control');
+            const prevBtn = document.getElementById('prev-page');
+            const nextBtn = document.getElementById('next-page');
+            const book = document.getElementById('book');
+            
+            let currentPage = 0;
+            const totalPages = pages.length;
+            let isMusicPlaying = false;
+            let touchStartX = 0;
+            let touchEndX = 0;
+            let isDragging = false;
+            const SWIPE_THRESHOLD = 40;
+
+            // Actualizar contador de páginas
+            const updatePageCounter = () => {
+                pageCounter.textContent = currentPage + 1;
+            };
+
+            // Cambiar página
+            const flipPage = (direction) => {
+                if (direction === 'next' && currentPage < totalPages - 1) {
+                    pages[currentPage].classList.add('flipped');
+                    currentPage++;
+                    updatePageCounter();
+                } else if (direction === 'prev' && currentPage > 0) {
+                    currentPage--;
+                    pages[currentPage].classList.remove('flipped');
+                    updatePageCounter();
+                }
+                
+                // Deshabilitar botones cuando sea necesario
+                prevBtn.disabled = currentPage === 0;
+                nextBtn.disabled = currentPage === totalPages - 1;
+            };
+
+            // Control de música
+            musicControl.addEventListener('click', () => {
+                if (isMusicPlaying) {
+                    music.pause();
+                    musicControl.textContent = '♫';
+                } else {
+                    music.play().catch(e => console.log("Error al reproducir música:", e));
+                    musicControl.textContent = '❚❚';
+                }
+                isMusicPlaying = !isMusicPlaying;
+            });
+
+            // Eventos táctiles para el libro
+            book.addEventListener('touchstart', (e) => {
+                touchStartX = e.changedTouches[0].clientX;
+                isDragging = false;
+            }, { passive: true });
+
+            book.addEventListener('touchmove', (e) => {
+                isDragging = true;
+            }, { passive: true });
+
+            book.addEventListener('touchend', (e) => {
+                touchEndX = e.changedTouches[0].clientX;
+                handleSwipeGesture();
+            }, { passive: true });
+
+            // Manejar gesto de deslizamiento
+            const handleSwipeGesture = () => {
+                if (!isDragging) return;
+                
+                const diff = touchEndX - touchStartX;
+                
+                if (diff < -SWIPE_THRESHOLD) {
+                    flipPage('next'); // Deslizar izquierda
+                } else if (diff > SWIPE_THRESHOLD) {
+                    flipPage('prev'); // Deslizar derecha
+                }
+            };
+
+            // Click en el libro para avanzar
+            book.addEventListener('click', () => {
+                if (!isDragging) {
+                    flipPage('next');
+                }
+            });
+
+            // Botones de navegación
+            prevBtn.addEventListener('click', () => flipPage('prev'));
+            nextBtn.addEventListener('click', () => flipPage('next'));
+
+            // Inicializar
+            updatePageCounter();
+            prevBtn.disabled = true;
+
+            // Configurar para instalación como PWA
+            if ('serviceWorker' in navigator) {
+                window.addEventListener('load', () => {
+                    navigator.serviceWorker.register('sw.js').then(registration => {
+                        console.log('ServiceWorker registrado con éxito:', registration.scope);
+                    }).catch(error => {
+                        console.log('Error al registrar ServiceWorker:', error);
+                    });
+                });
+            }
+
+            // Pantalla completa al instalar
+            window.addEventListener('beforeinstallprompt', (e) => {
+                e.preventDefault();
+                console.log('Aplicación lista para instalación');
+            });
+        });
+    </script>
+</body>
+</html>
